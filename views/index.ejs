@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>URL Shortener - Shorten Your Links</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #667eea;
+            --secondary: #764ba2;
+            --accent: #ff7aa2;
+            --success: #4caf50;
+            --error: #f44336;
+            --dark-bg: #1a1a2e;
+            --card-bg: #16213e;
+            --text: #eee;
+            --text-muted: #aaa;
+            --border: #0f3460;
+        }
+
+        html,
+        body {
+            height: 100%;
+            width: 100%;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0620 0%, #1a0a2e 25%, #16213e 50%, #1a0a2e 75%, #0f0620 100%);
+            background-attachment: fixed;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: center;
+            height: 100vh;
+            width: 100vw;
+            color: var(--text);
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle at 20% 50%, rgba(102, 126, 234, 0.1) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 50%, rgba(255, 122, 162, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .wrapper {
+            width: 100%;
+            max-width: 600px;
+            position: relative;
+            z-index: 1;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5),
+                0 0 40px rgba(102, 126, 234, 0.15),
+                inset 0 0 40px rgba(102, 126, 234, 0.05);
+            border: 1px solid var(--border);
+            backdrop-filter: blur(10px);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+            font-weight: 800;
+        }
+
+        .header p {
+            color: var(--text-muted);
+            font-size: 0.95em;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 10px;
+            color: var(--text);
+            font-weight: 600;
+            font-size: 0.95em;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            gap: 10px;
+        }
+
+        input[type="url"],
+        input[type="text"] {
+            flex: 1;
+            padding: 14px 16px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text);
+            font-size: 1em;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        input[type="url"]::placeholder,
+        input[type="text"]::placeholder {
+            color: var(--text-muted);
+        }
+
+        input[type="url"]:focus,
+        input[type="text"]:focus {
+            border-color: var(--primary);
+            background: rgba(102, 126, 234, 0.1);
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        input[type="url"].error,
+        input[type="text"].error {
+            border-color: var(--error);
+            background: rgba(244, 67, 54, 0.1);
+        }
+
+        .error-message {
+            color: var(--error);
+            font-size: 0.85em;
+            margin-top: 8px;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        button {
+            padding: 14px 28px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1em;
+            white-space: nowrap;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .result-section {
+            margin-top: 40px;
+            padding-top: 30px;
+            border-top: 1px solid var(--border);
+            display: none;
+        }
+
+        .result-section.show {
+            display: block;
+            animation: slideIn 0.4s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-card {
+            background: rgba(102, 126, 234, 0.1);
+            border: 1px solid var(--primary);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .result-card h3 {
+            color: var(--primary);
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+
+        .short-url {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .short-url-text {
+            flex: 1;
+            word-break: break-all;
+            padding: 10px 12px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.95em;
+        }
+
+        .copy-btn {
+            padding: 10px 20px;
+            background: var(--accent);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            font-size: 0.9em;
+        }
+
+        .copy-btn:hover {
+            background: #ff5c8a;
+            transform: translateY(-2px);
+        }
+
+        .copy-btn.copied {
+            background: var(--success);
+            pointer-events: none;
+        }
+
+        .original-url {
+            margin-top: 15px;
+        }
+
+        .original-url-label {
+            color: var(--text-muted);
+            font-size: 0.85em;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .original-url-text {
+            padding: 10px 12px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            font-size: 0.9em;
+            word-break: break-all;
+            color: var(--text-muted);
+        }
+
+        .qr-section {
+            text-align: center;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(102, 126, 234, 0.3);
+        }
+
+        .qr-section h4 {
+            color: var(--text-muted);
+            font-size: 0.85em;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .qr-code {
+            display: inline-block;
+            padding: 10px;
+            background: white;
+            border-radius: 8px;
+        }
+
+        .qr-code img {
+            width: 150px;
+            height: 150px;
+            display: block;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .action-buttons button {
+            flex: 1;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            padding: 10px;
+            font-size: 0.9em;
+        }
+
+        .action-buttons .btn-visit {
+            background: linear-gradient(135deg, var(--success), #45a049);
+        }
+
+        .success-message {
+            color: var(--success);
+            font-size: 0.85em;
+            margin-top: 12px;
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .success-message.show {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        .history-section {
+            margin-top: 40px;
+            padding-top: 30px;
+            border-top: 1px solid var(--border);
+        }
+
+        .history-section h3 {
+            color: var(--text);
+            margin-bottom: 15px;
+            font-size: 1.1em;
+        }
+
+        .history-item {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 10px;
+            font-size: 0.85em;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .history-item-text {
+            flex: 1;
+            margin-right: 10px;
+            min-width: 0;
+        }
+
+        .history-item-actions {
+            display: flex;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .delete-btn {
+            padding: 6px 14px;
+            background: var(--error);
+            border: none;
+            border-radius: 6px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            font-size: 0.85em;
+            white-space: nowrap;
+        }
+
+        .delete-btn:hover {
+            background: #da190b;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(244, 67, 54, 0.3);
+        }
+
+        .delete-btn:active {
+            transform: translateY(0);
+        }
+
+        .history-item-code {
+            color: var(--primary);
+            font-family: 'Courier New', monospace;
+            font-weight: 600;
+        }
+
+        .no-history {
+            color: var(--text-muted);
+            text-align: center;
+            padding: 20px;
+            font-size: 0.9em;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 25px;
+            }
+
+            .header h1 {
+                font-size: 2em;
+            }
+
+            .input-wrapper {
+                flex-direction: column;
+            }
+
+            button {
+                width: 100%;
+            }
+
+            .short-url {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .copy-btn {
+                width: 100%;
+            }
+
+            .history-item {
+                flex-wrap: wrap;
+            }
+
+            .history-item-text {
+                width: 100%;
+                margin-right: 0;
+                margin-bottom: 10px;
+            }
+
+            .history-item-actions {
+                width: 100%;
+                justify-content: stretch;
+            }
+
+            .history-item-actions button {
+                flex: 1;
+            }
+        }
+
+        /* Background animation effects */
+        @keyframes gradientShift {
+            0% {
+                background-position: 0% 50%;
+            }
+            50% {
+                background-position: 100% 50%;
+            }
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        @keyframes floatGlow {
+            0%, 100% {
+                transform: translateY(0px);
+                opacity: 0.8;
+            }
+            50% {
+                transform: translateY(-20px);
+                opacity: 0.5;
+            }
+        }
+
+        footer {
+            text-align: center;
+            padding: 30px 20px;
+            color: var(--text-muted);
+            font-size: 0.9em;
+            border-top: 1px solid rgba(102, 126, 234, 0.2);
+            background: rgba(0, 0, 0, 0.1);
+            position: relative;
+            z-index: 1;
+            width: 100vw;
+            margin-top: auto;
+            margin-left: calc(-50vw + 50%);
+        }
+
+        footer a {
+            color: var(--primary);
+            text-decoration: none;
+            transition: color 0.3s ease;
+        }
+
+        footer a:hover {
+            color: var(--accent);
+            text-decoration: underline;
+        }
+
+        footer p {
+            margin: 0;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="wrapper">
+        <div class="container">
+            <div class="header">
+                <h1>🔗 Link Shortener</h1>
+                <p>Make your URLs shorter and shareable</p>
+            </div>
+
+            <form id="shortenForm">
+                <div class="form-group">
+                    <label for="longUrl">Paste your long URL here:</label>
+                    <div class="input-wrapper">
+                        <input type="url" id="longUrl" name="longUrl" placeholder="https://example.com/very/long/url"
+                            required>
+                        <button type="submit">Shorten</button>
+                    </div>
+                    <div class="error-message" id="urlError"></div>
+                </div>
+            </form>
+
+            <div class="history-section" id="historySection">
+                <h3>Recent Shortened URLs</h3>
+                <div id="historyList">
+                    <div class="no-history">No history yet. Shorten a URL to get started!</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('shortenForm');
+        const longUrlInput = document.getElementById('longUrl');
+        const urlError = document.getElementById('urlError');
+        let serverShortUrl = null;
+
+        form.addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const urlValue = longUrlInput.value.trim();
+
+            if (!validateUrl(urlValue)) {
+                urlError.textContent = 'Please enter a valid URL (must start with http:// or https://)';
+                urlError.classList.add('show');
+                longUrlInput.classList.add('error');
+                return;
+            }
+
+            urlError.classList.remove('show');
+            longUrlInput.classList.remove('error');
+
+            const submitBtn = form.querySelector('button[type="submit"]');
+            const originalBtn = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<span class="spinner"></span>Shortening...';
+            submitBtn.disabled = true;
+
+            try {
+                // Use URLSearchParams instead of FormData
+                const params = new URLSearchParams();
+                params.append('longUrl', urlValue);
+
+                console.log('📤 Sending request with:', urlValue);
+
+                const response = await fetch('/short', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded'
+                    },
+                    body: params
+                });
+
+                console.log('📥 Response status:', response.status);
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || 'Failed to shorten URL');
+                }
+
+                const data = await response.json();
+                console.log('✅ Response data:', data);
+
+                serverShortUrl = data.shortUrl;
+
+                // Update the page with the short URL
+                updateResultSection(data.shortUrl, data.longUrl);
+                saveToHistory(data.shortUrl, data.longUrl);
+                longUrlInput.value = '';
+
+            } catch (error) {
+                console.error("❌ Fetch error:", error);
+                urlError.textContent = error.message || 'Error shortening URL. Please try again.';
+                urlError.classList.add('show');
+                submitBtn.innerHTML = originalBtn;
+                submitBtn.disabled = false;
+            } finally {
+                submitBtn.innerHTML = originalBtn;
+                submitBtn.disabled = false;
+            }
+        });
+
+        function updateResultSection(shortUrl, originalUrl) {
+            let resultSection = document.getElementById('resultSection');
+            if (!resultSection) {
+                // Create result section if it doesn't exist
+                const container = document.querySelector('.container');
+                resultSection = document.createElement('div');
+                resultSection.id = 'resultSection';
+                resultSection.className = 'result-section show';
+                resultSection.innerHTML = `
+                    <div class="result-card">
+                        <h3>✓ Your Shortened URL</h3>
+                        <div class="short-url">
+                            <div class="short-url-text" id="shortUrlText">${shortUrl}</div>
+                            <button type="button" class="copy-btn" onclick="copyToClipboard('${shortUrl}')">
+                                Copy
+                            </button>
+                        </div>
+                        <div class="success-message show" id="successMessage">
+                            ✓ Copied to clipboard!
+                        </div>
+                        <div class="original-url">
+                            <span class="original-url-label">Original URL:</span>
+                            <div class="original-url-text" id="originalUrl">${originalUrl}</div>
+                        </div>
+                        <div class="qr-section">
+                            <h4>QR Code</h4>
+                            <div class="qr-code">
+                                <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(shortUrl)}"
+                                    alt="QR Code for ${shortUrl}" title="Scan to visit shortened link">
+                            </div>
+                        </div>
+                        <div class="action-buttons">
+                            <button type="button" class="btn-visit" onclick="visitUrl('${shortUrl}')">
+                                Visit Link
+                            </button>
+                            <button type="button" onclick="location.reload()">
+                                Shorten Another
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                `;
+                container.appendChild(resultSection);
+            } else {
+                // Update existing result section
+                resultSection.classList.add('show');
+                document.getElementById('shortUrlText').textContent = shortUrl;
+                document.getElementById('originalUrl').textContent = originalUrl;
+
+                // Update QR code
+                const qrImg = resultSection.querySelector('.qr-code img');
+                qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(shortUrl)}`;
+                qrImg.alt = `QR Code for ${shortUrl}`;
+                qrImg.title = 'Scan to visit shortened link';
+            }
+
+            // Smooth scroll to result section
+            setTimeout(() => {
+                resultSection.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'center'
+                });
+            }, 300);
+        }
+
+        function validateUrl(url) {
+            try {
+                new URL(url);
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                const btn = event.target;
+                const originalText = btn.textContent;
+                btn.textContent = '✓ Copied!';
+                btn.classList.add('copied');
+
+                setTimeout(() => {
+                    btn.textContent = originalText;
+                    btn.classList.remove('copied');
+                }, 2000);
+
+                const successMsg = document.getElementById('successMessage');
+                if (successMsg) {
+                    successMsg.classList.add('show');
+                    setTimeout(() => successMsg.classList.remove('show'), 2000);
+                }
+            });
+        }
+
+        function visitUrl(url) {
+            window.open(url, '_blank');
+        }
+
+        function loadHistory() {
+            const history = JSON.parse(localStorage.getItem('urlHistory')) || [];
+            const historyList = document.getElementById('historyList');
+
+            if (history.length === 0) {
+                historyList.innerHTML = '<div class="no-history">No history yet. Shorten a URL to get started!</div>';
+                return;
+            }
+
+            historyList.innerHTML = history.map((item, index) => `
+                <div class="history-item">
+                    <div class="history-item-text">
+                        <div class="history-item-code">${item.shortUrl}</div>
+                        <div style="color: var(--text-muted); font-size: 0.8em; margin-top: 4px;">
+                            ${item.originalUrl.substring(0, 50)}${item.originalUrl.length > 50 ? '...' : ''}
+                        </div>
+                    </div>
+                    <div class="history-item-actions">
+                        <button type="button" class="copy-btn" style="margin: 0; padding: 6px 12px; font-size: 0.85em;" onclick="copyToClipboard('${item.shortUrl}')">
+                            Copy
+                        </button>
+                        <button type="button" class="delete-btn" onclick="deleteFromHistory(${index})">
+                            Delete
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function saveToHistory(shortUrl, originalUrl) {
+            let history = JSON.parse(localStorage.getItem('urlHistory')) || [];
+            history.unshift({ shortUrl, originalUrl, timestamp: new Date().toISOString() });
+            history = history.slice(0, 10);
+            localStorage.setItem('urlHistory', JSON.stringify(history));
+            loadHistory();
+        }
+
+        function deleteFromHistory(index) {
+            let history = JSON.parse(localStorage.getItem('urlHistory')) || [];
+            history.splice(index, 1);
+            localStorage.setItem('urlHistory', JSON.stringify(history));
+            loadHistory();
+        }
+
+        // Load history on page load
+        window.addEventListener('load', () => {
+            loadHistory();
+        });
+
+        // Clear input error on input
+        longUrlInput.addEventListener('input', () => {
+            urlError.classList.remove('show');
+            longUrlInput.classList.remove('error');
+        });
+    </script>
+
+    <footer>
+        <p>&copy; 2026 URL Shortener. Built with ❤️ by <a href="https://github.com/tanmoydeb22?tab=repositories" target="_blank" title="Tanmoy Chandra Deb - GitHub">@Tanmoy Chandra Deb</a></p>
+        <p style="font-size: 0.85em; margin-top: 8px;">Make your URLs shorter and more shareable</p>
+    </footer>
+</body>
+
+</html>
