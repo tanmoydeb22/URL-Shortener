@@ -18,7 +18,7 @@ export const shortUrl = async (req, res) => {
 
         // Generate short code
         const shortCode = shortid.generate();
-        const shortUrlFull = `http://localhost:1000/${shortCode}`;
+        const shortUrlFull = `${req.protocol}://${req.get('host')}/${shortCode}`;
 
         console.log("🔄 Generated shortCode:", shortCode);
         console.log("🔗 Short URL:", shortUrlFull);

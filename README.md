@@ -12,6 +12,6 @@ A fast and simple URL Shortener web application built with **Node.js, Express, M
 
 No local installation is required! You can use the fully functional application live directly from your browser. 
 
-**👉 Access the live application here: [Your Netlify Link Will Go Here]**
+**👉 Access the live application here: https://url-shortener-x04s.onrender.com/**
 
 Simply visit the link above to start shortening your URLs instantly.
